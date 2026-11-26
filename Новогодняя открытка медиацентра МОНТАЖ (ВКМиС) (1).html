@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>С Новым Годом от медиацентра МОНТАЖ | ВКМиС</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-green: #0b5332;
+      --bg-red: #b51d24;
+      --ribbon-red: #d92626;
+      --accent-lime: #7ac143;
+      --accent-purple: #6b21a8;
+      --paper-cream: #fdfbf7;
+      --ink-dark: #1e293b;
+      --ink-muted: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #14281d;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(181, 29, 36, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(11, 83, 50, 0.5) 0%, transparent 50%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 8px);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 20px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Падающий снег на фоне */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      transform: translateZ(0);
+    }
+
+    /* Основной контейнер открытки */
+    .card-wrapper {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 980px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.52),
+        0 0 0 6px rgba(255, 255, 255, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      padding: 40px 30px 48px;
+      contain: layout style paint;
+      /* Мазки краски в стиле коллажа */
+      background-image:
+        radial-gradient(ellipse 55% 45% at 12% 18%, var(--bg-red) 0%, var(--bg-red) 75%, transparent 76%),
+        radial-gradient(ellipse 65% 55% at 52% 12%, var(--bg-green) 0%, var(--bg-green) 78%, transparent 79%),
+        radial-gradient(ellipse 50% 45% at 90% 22%, var(--bg-red) 0%, var(--bg-red) 74%, transparent 75%),
+        radial-gradient(ellipse 75% 65% at 50% 65%, var(--bg-green) 0%, var(--bg-green) 82%, transparent 83%),
+        radial-gradient(ellipse 55% 45% at 15% 88%, var(--bg-red) 0%, var(--bg-red) 75%, transparent 76%),
+        radial-gradient(ellipse 50% 45% at 88% 85%, var(--bg-red) 0%, var(--bg-red) 74%, transparent 75%);
+    }
+
+    /* Легкая текстура бумаги без тяжелых фильтров */
+    .card-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 0);
+      background-size: 16px 16px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Декоративные гирлянды по углам */
+    .garland-top-left, .garland-top-right {
+      position: absolute;
+      top: -5px;
+      width: 240px;
+      height: 110px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .garland-top-left { left: -10px; }
+    .garland-top-right { right: -10px; transform: scaleX(-1); }
+
+    @keyframes bulbGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.42; }
+    }
+    .bulb-1 { animation: bulbGlow 2.4s infinite ease-in-out; will-change: opacity; }
+    .bulb-2 { animation: bulbGlow 2.4s infinite 0.8s ease-in-out; will-change: opacity; }
+    .bulb-3 { animation: bulbGlow 2.4s infinite 1.6s ease-in-out; will-change: opacity; }
+
+    /* Еловые веточки и дудл-снежинки */
+    .doodle-decor {
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.88;
+    }
+
+    /* 2D-эмодзи Снеговики и Рупор */
+    .emoji-badge {
+      position: absolute;
+      z-index: 6;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+      will-change: transform;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .emoji-badge:hover {
+      transform: scale(1.12) rotate(-6deg);
+    }
+    .emoji-badge:active {
+      transform: scale(0.95) rotate(6deg);
+    }
+
+    .snowman-top-left {
+      top: 16px;
+      left: 22px;
+      width: 74px;
+      height: 94px;
+    }
+
+    .snowman-bottom-left {
+      bottom: 18px;
+      left: 20px;
+      width: 84px;
+      height: 104px;
+    }
+
+    .megaphone-right {
+      bottom: 24px;
+      right: 20px;
+      width: 88px;
+      height: 88px;
+      transform: rotate(-10deg);
+    }
+    .megaphone-right:hover {
+      transform: scale(1.12) rotate(-2deg);
+    }
+    .megaphone-right:active {
+      transform: scale(0.95) rotate(-14deg);
+    }
+
+    /* Красная рваная лента сверху */
+    .header-section {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 6px;
+      margin-bottom: 34px;
+    }
+
+    .torn-ribbon {
+      position: relative;
+      background: linear-gradient(180deg, #ee322c 0%, #c41818 100%);
+      color: #ffffff;
+      padding: 16px 42px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(1.35rem, 3.7vw, 2.4rem);
+      letter-spacing: 0.035em;
+      line-height: 1.15;
+      text-transform: uppercase;
+      text-align: center;
+      text-shadow: 2px 3px 0px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+      clip-path: polygon(
+        0% 4%, 2% 0%, 15% 2%, 35% 0%, 60% 2%, 85% 0%, 98% 3%, 100% 0%,
+        99% 18%, 100% 36%, 98% 54%, 100% 72%, 99% 88%, 100% 100%,
+        82% 98%, 62% 100%, 40% 98%, 18% 100%, 0% 97%,
+        1% 80%, 0% 62%, 2% 42%, 0% 22%
+      );
+    }
+
+    /* Белый мазок под подзаголовком */
+    .subtitle-brush {
+      margin-top: 14px;
+      background: #ffffff;
+      padding: 10px 28px;
+      border-radius: 30px 14px 28px 14px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18), inset 0 -2px 0 rgba(0,0,0,0.06);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: clamp(0.82rem, 1.9vw, 1.08rem);
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+      text-transform: uppercase;
+      text-align: center;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+    }
+
+    .sub-green { color: #549e1c; }
+    .sub-divider { color: #549e1c; font-weight: 900; }
+    .sub-purple { color: #5b21b6; }
+
+    /* Центральная зона с двумя выровненными карточками-рамками */
+    .frames-grid {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 30px;
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 6px 12px 10px;
+    }
+
+    @media (max-width: 760px) {
+      .card-wrapper {
+        padding: 28px 16px 36px;
+        border-radius: 18px;
+      }
+      .frames-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+        padding: 4px 4px 8px;
+      }
+      .snowman-top-left { width: 54px; height: 70px; top: 10px; left: 10px; }
+      .snowman-bottom-left { width: 60px; height: 76px; bottom: 10px; left: 10px; }
+      .megaphone-right { width: 64px; height: 64px; bottom: 12px; right: 10px; }
+      .garland-top-left, .garland-top-right { width: 160px; height: 75px; }
+    }
+
+    /* Прокачанные многослойные карточки с объемной подложкой и скотчем */
+    .sketch-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 15px;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.3),
+        0 4px 8px rgba(0, 0, 0, 0.15),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    /* Декоративный нижний лист стопки для глубины (без extra DOM) */
+    .sketch-frame::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      background: #f1f5f9;
+      border-radius: 15px;
+      z-index: -1;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+      transition: transform 0.25s ease;
+    }
+
+    /* Полоска полупрозрачного малярного скотча сверху карточки */
+    .sketch-frame::after {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      width: 88px;
+      height: 22px;
+      background: rgba(254, 240, 138, 0.85);
+      border-left: 2px dashed rgba(180, 83, 9, 0.25);
+      border-right: 2px dashed rgba(180, 83, 9, 0.25);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.14);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .sketch-frame.left-frame {
+      transform: rotate(-1.1deg);
+    }
+    .sketch-frame.left-frame::before {
+      transform: rotate(2.2deg) translate(3px, 4px);
+    }
+    .sketch-frame.left-frame::after {
+      transform: translateX(-50%) rotate(-2.5deg);
+    }
+    .sketch-frame.left-frame:hover {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: 0 20px 36px rgba(0, 0, 0, 0.36);
+    }
+    .sketch-frame.left-frame:hover::before {
+      transform: rotate(1.2deg) translate(2px, 3px);
+    }
+
+    .sketch-frame.right-frame {
+      transform: rotate(1.1deg);
+    }
+    .sketch-frame.right-frame::before {
+      transform: rotate(-2.2deg) translate(-3px, 4px);
+    }
+    .sketch-frame.right-frame::after {
+      transform: translateX(-50%) rotate(2.5deg);
+      background: rgba(187, 247, 208, 0.85);
+      border-color: rgba(21, 128, 61, 0.25);
+    }
+    .sketch-frame.right-frame:hover {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: 0 20px 36px rgba(0, 0, 0, 0.36);
+    }
+    .sketch-frame.right-frame:hover::before {
+      transform: rotate(-1.2deg) translate(-2px, 3px);
+    }
+
+    /* Внутренняя область открытки (бумага скетчбука) */
+    .frame-inner {
+      position: relative;
+      flex: 1;
+      border-radius: 11px;
+      background-color: var(--paper-cream);
+      background-image:
+        linear-gradient(rgba(11, 83, 50, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(11, 83, 50, 0.055) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1.5px dashed rgba(11, 83, 50, 0.26);
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.04);
+      padding: 22px 20px 44px;
+      min-height: 315px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Уголки видоискателя камеры внутри рамки */
+    .viewfinder-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: rgba(15, 23, 42, 0.22);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .vf-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; border-top-left-radius: 3px; }
+    .vf-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; border-top-right-radius: 3px; }
+    .vf-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; border-bottom-left-radius: 3px; }
+    .vf-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; border-bottom-right-radius: 3px; }
+
+    /* Верхняя строка карточки с бейджем и индикатором записи REC */
+    .card-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .greeting-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.045em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(239, 68, 68, 0.45);
+      box-shadow: 0 2px 4px rgba(185, 28, 28, 0.08);
+      text-transform: uppercase;
+    }
+
+    .greeting-badge.green-tag {
+      background: #f0fdf4;
+      color: #15803d;
+      border-color: rgba(34, 197, 94, 0.45);
+      box-shadow: 0 2px 4px rgba(21, 128, 61, 0.08);
+    }
+
+    .rec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .rec-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: bulbGlow 1.6s infinite ease-in-out;
+    }
+
+    .rec-dot.green {
+      background: #22c55e;
+    }
+
+    .greeting-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.06rem, 2.1vw, 1.22rem);
+      color: var(--ink-dark);
+      margin-bottom: 11px;
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+    }
+
+    .greeting-text {
+      font-family: 'Nunito', sans-serif;
+      font-size: clamp(0.95rem, 1.75vw, 1rem);
+      line-height: 1.64;
+      color: var(--ink-muted);
+      font-weight: 600;
+      transition: opacity 0.18s ease;
+    }
+
+    .greeting-text strong {
+      color: #b91c1c;
+      font-weight: 800;
+      background: linear-gradient(transparent 62%, rgba(254, 202, 202, 0.65) 62%);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .right-frame .greeting-text strong {
+      color: #15803d;
+      background: linear-gradient(transparent 62%, rgba(187, 247, 208, 0.75) 62%);
+    }
+
+    .card-footer-sign {
+      margin-top: 20px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .handwritten-sign {
+      font-family: 'Caveat', cursive;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--accent-purple);
+      text-align: right;
+      line-height: 1.15;
+      transform: rotate(-1.5deg);
+    }
+
+    /* Оторванные листочки блокнота с короной и звездой */
+    .notebook-scrap {
+      position: absolute;
+      bottom: -17px;
+      width: 112px;
+      height: 64px;
+      background: #f8f5ee;
+      border-radius: 4px;
+      box-shadow: 2px 5px 12px rgba(0, 0, 0, 0.22);
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 6px;
+      border-top: 4px dotted #94a3b8;
+      pointer-events: none;
+    }
+
+    .left-frame .notebook-scrap {
+      right: 18px;
+      transform: rotate(-3.5deg);
+    }
+
+    .right-frame .notebook-scrap {
+      left: 18px;
+      transform: rotate(3.5deg);
+    }
+
+    /* Маркерные иконки в углах рамок */
+    .frame-doodle-icon {
+      position: absolute;
+      bottom: 10px;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .icon-cam { left: 16px; }
+    .icon-heart { left: 48%; }
+    .icon-smile { right: 16px; }
+
+    /* Панель управления внизу */
+    .controls-bar {
+      position: relative;
+      z-index: 6;
+      margin-top: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-sketch {
+      background: #ffffff;
+      color: var(--ink-dark);
+      border: 2px solid var(--ink-dark);
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.015em;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink-dark), 0 8px 16px rgba(0, 0, 0, 0.16);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-sketch:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--ink-dark), 0 10px 20px rgba(0, 0, 0, 0.2);
+      background: #fef2f2;
+    }
+
+    .btn-sketch:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--ink-dark);
+    }
+
+    .btn-sketch.primary {
+      background: linear-gradient(180deg, #e52d27 0%, #c81e1e 100%);
+      color: #ffffff;
+      border-color: #7f1d1d;
+      box-shadow: 0 4px 0 #7f1d1d, 0 8px 18px rgba(127, 29, 29, 0.32);
+    }
+    .btn-sketch.primary:hover {
+      background: linear-gradient(180deg, #ef3630 0%, #b91c1c 100%);
+      box-shadow: 0 6px 0 #7f1d1d, 0 10px 22px rgba(127, 29, 29, 0.38);
+    }
+    .btn-sketch.primary:active {
+      box-shadow: 0 2px 0 #7f1d1d;
+    }
+
+    /* Всплывающее уведомление */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink-dark);
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      z-index: 100;
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      pointer-events: none;
+      text-align: center;
+      max-width: 90vw;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Учет настроек снижения анимации */
+    @media (prefers-reduced-motion: reduce) {
+      .bulb-1, .bulb-2, .bulb-3, .rec-dot, .emoji-badge, .sketch-frame, .sketch-frame::before, .btn-sketch, .toast {
+        animation: none !important;
+        transition: none !important;
+      }
+      #snow-canvas {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="card-wrapper" id="postcard">
+    <!-- Гирлянды по верхним углам -->
+    <svg class="garland-top-left" viewBox="0 0 240 110" fill="none">
+      <path d="M-10,75 Q110,65 220,-5" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="35,68 42,84 28,83" fill="#facc15" stroke="#1e293b" stroke-width="1.8" class="bulb-1"/>
+      <polygon points="75,62 82,78 68,77" fill="#ef4444" stroke="#1e293b" stroke-width="1.8" class="bulb-2"/>
+      <polygon points="115,50 123,66 109,65" fill="#38bdf8" stroke="#1e293b" stroke-width="1.8" class="bulb-3"/>
+      <polygon points="155,34 164,49 150,49" fill="#a855f7" stroke="#1e293b" stroke-width="1.8" class="bulb-1"/>
+      <polygon points="190,15 200,29 186,30" fill="#4ade80" stroke="#1e293b" stroke-width="1.8" class="bulb-2"/>
+    </svg>
+
+    <svg class="garland-top-right" viewBox="0 0 240 110" fill="none">
+      <path d="M-10,75 Q110,65 220,-5" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="35,68 42,84 28,83" fill="#4ade80" stroke="#1e293b" stroke-width="1.8" class="bulb-2"/>
+      <polygon points="75,62 82,78 68,77" fill="#38bdf8" stroke="#1e293b" stroke-width="1.8" class="bulb-1"/>
+      <polygon points="115,50 123,66 109,65" fill="#facc15" stroke="#1e293b" stroke-width="1.8" class="bulb-3"/>
+      <polygon points="155,34 164,49 150,49" fill="#ef4444" stroke="#1e293b" stroke-width="1.8" class="bulb-2"/>
+    </svg>
+
+    <!-- Белые маркерные снежинки, хлопушка и звездочки на фоне -->
+    <svg class="doodle-decor" style="top: 12px; left: 28%; width: 42px; height: 42px;" viewBox="0 0 50 50" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+      <line x1="25" y1="5" x2="25" y2="45"/><line x1="7" y1="15" x2="43" y2="35"/><line x1="43" y1="15" x2="7" y2="35"/>
+      <polyline points="20,10 25,15 30,10"/><polyline points="20,40 25,35 30,40"/>
+      <polyline points="11,21 17,20 15,14"/><polyline points="39,29 33,30 35,36"/>
+    </svg>
+
+    <svg class="doodle-decor" style="top: 48%; right: 16px; width: 38px; height: 38px;" viewBox="0 0 50 50" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+      <line x1="25" y1="5" x2="25" y2="45"/><line x1="7" y1="15" x2="43" y2="35"/><line x1="43" y1="15" x2="7" y2="35"/>
+      <circle cx="25" cy="25" r="4"/>
+    </svg>
+
+    <svg class="doodle-decor" style="top: 75px; right: 65px; width: 34px; height: 34px;" viewBox="0 0 40 40" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+      <polygon points="20,3 24,14 36,14 26,21 30,33 20,26 10,33 14,21 4,14 16,14"/>
+    </svg>
+
+    <svg class="doodle-decor" style="top: 46%; left: 14px; width: 32px; height: 32px;" viewBox="0 0 40 40" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
+      <path d="M20 4V36M4 20H36M9 9L31 31M31 9L9 31"/>
+      <circle cx="20" cy="20" r="3.5" fill="#ffffff"/>
+    </svg>
+
+    <!-- 2D Эмодзи Снеговик (левый верхний угол) -->
+    <div class="emoji-badge snowman-top-left" title="С Новым годом от ВКМиС!" onclick="showToast('⛄ Снеговик ВКМиС желает закрыть сессию на отлично!')">
+      <svg viewBox="0 0 100 125" fill="none">
+        <circle cx="50" cy="86" r="28" fill="url(#snowGrad1)" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="50" cy="48" r="21" fill="url(#snowGrad1)" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="50" cy="79" r="3" fill="#1e293b"/>
+        <circle cx="50" cy="91" r="3" fill="#1e293b"/>
+        <circle cx="43" cy="43" r="2.6" fill="#1e293b"/>
+        <circle cx="56" cy="43" r="2.6" fill="#1e293b"/>
+        <path d="M43,53 Q50,59 57,53" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+        <polygon points="49,47 67,49 49,52" fill="#f97316"/>
+        <path d="M32,32 C32,16 68,16 68,32 Z" fill="#dc2626"/>
+        <rect x="29" y="29" width="42" height="7" rx="3.5" fill="#f87171"/>
+        <circle cx="50" cy="14" r="6" fill="#ef4444"/>
+        <defs>
+          <radialGradient id="snowGrad1" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </radialGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <!-- 2D Эмодзи Снеговик в зеленом шарфике (левый нижний угол) -->
+    <div class="emoji-badge snowman-bottom-left" title="Медиацентр МОНТАЖ" onclick="showToast('🎬 Камера! Мотор! С Новым 2027 годом!')">
+      <svg viewBox="0 0 110 130" fill="none">
+        <circle cx="55" cy="90" r="31" fill="url(#snowGrad2)" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="55" cy="48" r="23" fill="url(#snowGrad2)" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M35,65 Q55,73 75,65 L77,73 Q55,81 33,73 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <path d="M62,71 L68,94 L77,91 L70,69 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <circle cx="55" cy="86" r="3.2" fill="#1e293b"/>
+        <circle cx="55" cy="99" r="3.2" fill="#1e293b"/>
+        <circle cx="47" cy="42" r="2.8" fill="#1e293b"/>
+        <circle cx="62" cy="42" r="2.8" fill="#1e293b"/>
+        <path d="M46,53 Q55,60 64,53" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+        <polygon points="54,46 74,48 54,52" fill="#f97316"/>
+        <defs>
+          <radialGradient id="snowGrad2" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </radialGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <!-- Фиолетовый рупор (справа внизу) -->
+    <div class="emoji-badge megaphone-right" title="В эфире студенческий медиацентр!" onclick="showToast('📢 В эфире МОНТАЖ: твой колледж глазами студентов!')">
+      <svg viewBox="0 0 100 100" fill="none">
+        <path d="M32,45 L72,22 L72,78 L32,55 Z" fill="#c084fc" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+        <ellipse cx="72" cy="50" rx="8" ry="28" fill="#e9d5ff" stroke="#6b21a8" stroke-width="2.5"/>
+        <ellipse cx="72" cy="50" rx="4" ry="16" fill="#7e22ce"/>
+        <rect x="22" y="43" width="12" height="14" rx="4" fill="#7e22ce"/>
+        <path d="M36,56 L42,76 L51,73 L45,58 Z" fill="#7e22ce"/>
+        <path d="M16,35 Q10,30 14,24" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M12,48 Q4,48 6,42" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Заголовок на красной ленте -->
+    <header class="header-section">
+      <div class="torn-ribbon">
+        С НОВЫМ ГОДОМ, ВКМиС!
+      </div>
+      <div class="subtitle-brush">
+        <span class="sub-green">МОНТАЖ</span>
+        <span class="sub-divider">|</span>
+        <span class="sub-purple">ТВОЙ КОЛЛЕДЖ ГЛАЗАМИ СТУДЕНТОВ</span>
+      </div>
+    </header>
+
+    <!-- Две выровненные карточки в стиле скетчбука с текстом поздравления -->
+    <section class="frames-grid">
+      <!-- Левая рамка -->
+      <article class="sketch-frame left-frame">
+        <div class="frame-inner">
+          <span class="viewfinder-corner vf-tl"></span>
+          <span class="viewfinder-corner vf-tr"></span>
+          <span class="viewfinder-corner vf-bl"></span>
+          <span class="viewfinder-corner vf-br"></span>
+
+          <div>
+            <div class="card-top-meta">
+              <span class="greeting-badge">🎬 Кадр №2027 • В эфире</span>
+              <span class="rec-pill"><span class="rec-dot"></span>REC</span>
+            </div>
+            <h2 class="greeting-title">Дорогие студенты, преподаватели и сотрудники ВКМиС!</h2>
+            <p class="greeting-text" id="card-text-left">
+              Студенческий медиацентр <strong>«МОНТАЖ»</strong> поздравляет весь наш Волгоградский колледж машиностроения и связи с наступающим Новым годом! Пусть каждый день нового года будет ярким, как удачный дубль, а зачеты и экзамены сдаются с первого кадра!
+            </p>
+          </div>
+
+          <div class="card-footer-sign">
+            <div class="handwritten-sign">С любовью, ваш «МОНТАЖ» ✨</div>
+          </div>
+
+          <!-- Иконка фотоаппарата в левом нижнем углу -->
+          <svg class="frame-doodle-icon icon-cam" width="32" height="26" viewBox="0 0 36 30" fill="none" stroke="#1e293b" stroke-width="2">
+            <rect x="3" y="7" width="30" height="20" rx="3"/>
+            <path d="M11,7 L14,3 L22,3 L25,7"/>
+            <circle cx="18" cy="17" r="5"/>
+          </svg>
+        </div>
+
+        <!-- Оторванный листочек блокнота с короной -->
+        <div class="notebook-scrap">
+          <svg width="86" height="44" viewBox="0 0 90 45" fill="none" stroke="#334155" stroke-width="2.2" stroke-linejoin="round">
+            <polygon points="10,36 10,14 24,25 36,10 48,25 62,14 62,36"/>
+            <polygon points="75,16 77,22 84,22 78,26 80,32 75,28 70,32 72,26 66,22 73,22"/>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Правая рамка -->
+      <article class="sketch-frame right-frame">
+        <div class="frame-inner">
+          <span class="viewfinder-corner vf-tl"></span>
+          <span class="viewfinder-corner vf-tr"></span>
+          <span class="viewfinder-corner vf-bl"></span>
+          <span class="viewfinder-corner vf-br"></span>
+
+          <div>
+            <div class="card-top-meta">
+              <span class="greeting-badge green-tag">🎄 Праздничный выпуск</span>
+              <span class="rec-pill"><span class="rec-dot green"></span>HD 60FPS</span>
+            </div>
+            <h2 class="greeting-title">Пусть мечты монтируются в реальность!</h2>
+            <p class="greeting-text" id="card-text-right">
+              Желаем неиссякаемого вдохновения в учебе и творчестве, крутых проектов, верных друзей рядом и отличного настроения на зимних каникулах. Продолжаем создавать историю любимого колледжа вместе — <strong>глазами студентов</strong>!
+            </p>
+          </div>
+
+          <div class="card-footer-sign">
+            <div class="handwritten-sign">Увидимся в новом семестре! 🎥</div>
+          </div>
+
+          <!-- Маркерные сердечко и смайлик внизу -->
+          <svg class="frame-doodle-icon icon-heart" width="24" height="22" viewBox="0 0 28 26" fill="none" stroke="#1e293b" stroke-width="2">
+            <path d="M14,23 C14,23 3,15 3,8 C3,4 6,2 9.5,2 C12,2 14,4 14,4 C14,4 16,2 18.5,2 C22,2 25,4 25,8 C25,15 14,23 14,23 Z"/>
+          </svg>
+          <svg class="frame-doodle-icon icon-smile" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1e293b" stroke-width="2">
+            <circle cx="15" cy="15" r="12"/>
+            <circle cx="11" cy="12" r="1.3" fill="#1e293b"/>
+            <circle cx="19" cy="12" r="1.3" fill="#1e293b"/>
+            <path d="M10,18 Q15,23 20,18" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Оторванный листочек блокнота с короной -->
+        <div class="notebook-scrap">
+          <svg width="86" height="44" viewBox="0 0 90 45" fill="none" stroke="#334155" stroke-width="2.2" stroke-linejoin="round">
+            <polygon points="10,36 10,14 24,25 36,10 48,25 62,14 62,36"/>
+            <polygon points="75,16 77,22 84,22 78,26 80,32 75,28 70,32 72,26 66,22 73,22"/>
+          </svg>
+        </div>
+      </article>
+    </section>
+
+    <!-- Кнопки для копирования текста поздравления в соцсети ВКМиС -->
+    <div class="controls-bar">
+      <button class="btn-sketch primary" onclick="copyGreetingText()">
+        📋 Скопировать текст для поста ВКонтакте
+      </button>
+      <button class="btn-sketch" onclick="switchGreetingVariant()">
+        🔄 Другой вариант поздравления
+      </button>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Текст поздравления скопирован в буфер обмена!</div>
+
+  <script>
+    // Оптимизированная анимация снега с учетом плотности пикселей и слабых устройств
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isLowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      window.innerWidth < 600;
+
+    let flakes = [];
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let lastFrameTime = 0;
+    const targetFps = isLowPowerDevice ? 30 : 60;
+    const frameInterval = 1000 / targetFps;
+
+    function createFlakes(count) {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        list.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.8 + 1.4,
+          speedY: Math.random() * 0.9 + 0.35,
+          speedX: Math.random() * 0.5 - 0.25
+        });
+      }
+      return list;
+    }
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if (!prefersReducedMotion) {
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+      flakes = createFlakes(isLowPowerDevice ? 28 : 55);
+
+      function drawSnow(now) {
+        if (document.hidden) {
+          requestAnimationFrame(drawSnow);
+          return;
+        }
+
+        const elapsed = now - lastFrameTime;
+        if (elapsed < frameInterval) {
+          requestAnimationFrame(drawSnow);
+          return;
+        }
+        lastFrameTime = now - (elapsed % frameInterval);
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          ctx.moveTo(f.x + f.r, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          f.y += f.speedY;
+          f.x += f.speedX;
+          if (f.y > height + 6) {
+            f.y = -6;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 6) f.x = -6;
+          if (f.x < -6) f.x = width + 6;
+        }
+
+        ctx.fill();
+        requestAnimationFrame(drawSnow);
+      }
+      requestAnimationFrame(drawSnow);
+    } else if (canvas) {
+      canvas.style.display = 'none';
+    }
+
+    // Варианты текстов поздравлений для медиацентра МОНТАЖ (ВКМиС)
+    const variants = [
+      {
+        left: `Студенческий медиацентр <strong>«МОНТАЖ»</strong> поздравляет весь наш Волгоградский колледж машиностроения и связи с наступающим Новым годом! Пусть каждый день нового года будет ярким, как удачный дубль, а зачеты и экзамены сдаются с первого кадра!`,
+        right: `Желаем неиссякаемого вдохновения в учебе и творчестве, крутых проектов, верных друзей рядом и отличного настроения на зимних каникулах. Продолжаем создавать историю любимого колледжа вместе — <strong>глазами студентов</strong>!`
+      },
+      {
+        left: `Внимание, камера, мотор! Студенческий медиацентр <strong>«МОНТАЖ»</strong> спешит поздравить студентов, мастеров и преподавателей ВКМиС с Новым годом! Оставляем все дедлайны и «хвосты» в уходящем году, а в новый берем только энергию и драйв!`,
+        right: `Пусть в новом году будет больше поводов для гордости за наш колледж, ярких студенческих событий и теплых встреч. Смотрите на мир широко и с улыбкой — <strong>твой колледж глазами студентов</strong> всегда в фокусе!`
+      }
+    ];
+
+    let currentVariant = 0;
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function switchGreetingVariant() {
+      const leftEl = document.getElementById('card-text-left');
+      const rightEl = document.getElementById('card-text-right');
+      currentVariant = (currentVariant + 1) % variants.length;
+
+      leftEl.style.opacity = '0';
+      rightEl.style.opacity = '0';
+
+      setTimeout(() => {
+        leftEl.innerHTML = variants[currentVariant].left;
+        rightEl.innerHTML = variants[currentVariant].right;
+        leftEl.style.opacity = '1';
+        rightEl.style.opacity = '1';
+      }, 150);
+    }
+
+    function copyGreetingText() {
+      const leftClean = document.getElementById('card-text-left').innerText;
+      const rightClean = document.getElementById('card-text-right').innerText;
+      const fullPost = `🎄✨ С НОВЫМ ГОДОМ, ВКМиС!\n\n${leftClean}\n\n${rightClean}\n\n🎬 Ваш студенческий медиацентр «МОНТАЖ» | Твой колледж глазами студентов\n#ВКМиС #МедиацентрМонтаж #ТвойКолледжГлазамиСтудентов #СНовымГодомВКМиС`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullPost).then(() => {
+          showToast('Текст поздравления скопирован в буфер обмена!');
+        }).catch(() => fallbackCopy(fullPost));
+      } else {
+        fallbackCopy(fullPost);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Текст поздравления скопирован в буфер обмена!');
+      } catch (e) {
+        showToast('Не удалось скопировать автоматически');
+      }
+      document.body.removeChild(textarea);
+    }
+  </script>
+</body>
+</html>
