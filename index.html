@@ -572,6 +572,58 @@
       box-shadow: 0 2px 0 #7f1d1d;
     }
 
+    /* Секция генератора новогодних аватарок */
+    #avatar-section {
+      position: relative;
+      z-index: 6;
+      max-width: 816px;
+      margin: 40px auto 0;
+      padding: 26px 24px 28px;
+      background-color: var(--paper-cream);
+      background-image:
+        linear-gradient(rgba(11, 83, 50, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(11, 83, 50, 0.055) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-radius: 16px;
+      border: 1.5px dashed rgba(11, 83, 50, 0.28);
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.28),
+        0 0 0 6px #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    #avatar-section .avatar-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.12rem, 2.3vw, 1.38rem);
+      color: #1e293b;
+      margin-bottom: 18px;
+      line-height: 1.3;
+    }
+
+    #avatar-canvas {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 3px solid var(--ink-dark);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      margin-bottom: 18px;
+      background: #ffffff;
+    }
+
+    .avatar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
     /* Всплывающее уведомление */
     .toast {
       position: fixed;
@@ -812,6 +864,21 @@
       </article>
     </section>
 
+    <!-- Блок генератора новогодних аватарок -->
+    <section id="avatar-section">
+      <h2 class="avatar-title">Создай свою новогоднюю аватарку</h2>
+      <input type="file" id="avatar-upload" accept="image/*" hidden>
+      <canvas id="avatar-canvas" width="500" height="500"></canvas>
+      <div class="avatar-actions">
+        <label for="avatar-upload" class="btn-sketch primary">
+          📸 Загрузить фото
+        </label>
+        <button type="button" id="avatar-download" class="btn-sketch" style="display: none;">
+          ⬇️ Скачать аватарку
+        </button>
+      </div>
+    </section>
+
     <!-- Кнопки для копирования текста поздравления в соцсети ВКМиС -->
     <div class="controls-bar">
       <button class="btn-sketch primary" onclick="copyGreetingText()">
@@ -977,6 +1044,66 @@
       }
       document.body.removeChild(textarea);
     }
+
+    // Логика генератора новогодних аватарок
+    const avatarUpload = document.getElementById('avatar-upload');
+    const avatarCanvas = document.getElementById('avatar-canvas');
+    const avatarCtx = avatarCanvas.getContext('2d');
+    const avatarDownloadBtn = document.getElementById('avatar-download');
+
+    avatarUpload.addEventListener('change', function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (readerEvent) {
+        const userImg = new Image();
+        userImg.onload = function () {
+          const canvasSize = avatarCanvas.width; // 500x500
+          avatarCtx.clearRect(0, 0, canvasSize, canvasSize);
+
+          // Масштабирование с сохранением пропорций и обрезкой лишнего (object-fit: cover)
+          const scale = Math.max(canvasSize / userImg.width, canvasSize / userImg.height);
+          const drawWidth = userImg.width * scale;
+          const drawHeight = userImg.height * scale;
+          const offsetX = (canvasSize - drawWidth) / 2;
+          const offsetY = (canvasSize - drawHeight) / 2;
+
+          avatarCtx.drawImage(userImg, offsetX, offsetY, drawWidth, drawHeight);
+
+          // Наложение новогодней рамки поверх фотографии
+          const frameImg = new Image();
+          frameImg.onload = function () {
+            avatarCtx.drawImage(frameImg, 0, 0, canvasSize, canvasSize);
+            avatarCanvas.style.display = 'block';
+            avatarDownloadBtn.style.display = 'inline-flex';
+          };
+          frameImg.onerror = function () {
+            // Если frame.png еще не добавлен в репозиторий, всё равно показываем результат
+            avatarCanvas.style.display = 'block';
+            avatarDownloadBtn.style.display = 'inline-flex';
+          };
+          frameImg.src = 'frame.png';
+        };
+        userImg.src = readerEvent.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    avatarDownloadBtn.addEventListener('click', function () {
+      try {
+        const dataUrl = avatarCanvas.toDataURL('image/png');
+        const downloadLink = document.createElement('a');
+        downloadLink.href = dataUrl;
+        downloadLink.download = 'avatar_montage.png';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+        showToast('Аватарка avatar_montage.png сохранена!');
+      } catch (error) {
+        showToast('Не удалось скачать аватарку');
+      }
+    });
   </script>
 </body>
 </html>
