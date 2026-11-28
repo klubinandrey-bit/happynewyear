@@ -1108,15 +1108,31 @@
     avatarDownloadBtn.addEventListener('click', function () {
       try {
         const dataUrl = avatarCanvas.toDataURL('image/png');
-        const downloadLink = document.createElement('a');
-        downloadLink.href = dataUrl;
-        downloadLink.download = 'avatar_montage.png';
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        showToast('Аватарка avatar_montage.png сохранена!');
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        
+        if (isIOS) {
+            // Для iOS: открываем картинку в новой вкладке
+            const newWindow = window.open();
+            if (newWindow) {
+                newWindow.document.write('<img src="' + dataUrl + '" style="width:100%; max-width:500px; display:block; margin:0 auto;" />');
+                newWindow.document.write('<p style="text-align:center; font-family:sans-serif; margin-top:20px;">Нажмите и удерживайте картинку, чтобы сохранить её в Фото</p>');
+                newWindow.document.close();
+            } else {
+                showToast('Разрешите всплывающие окна, чтобы сохранить фото');
+            }
+        } else {
+            // Для Android и ПК: скачиваем как обычно
+            const downloadLink = document.createElement('a');
+            downloadLink.href = dataUrl;
+            downloadLink.download = 'avatar_montage.png';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            showToast('Аватарка сохранена!');
+        }
       } catch (error) {
         showToast('Не удалось скачать аватарку');
+        console.error(error);
       }
     });
   </script>
